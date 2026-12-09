@@ -30,34 +30,24 @@ type Config struct {
 
 // District is one ilçe. Its streets live under its neighbourhoods.
 type District struct {
-	Name           string
-	Neighbourhoods []Neighbourhood
+	Name           string          `yaml:"name"`
+	Neighbourhoods []Neighbourhood `yaml:"neighbourhoods"`
 }
 
 // Neighbourhood is one mahalle and the streets to match in its response.
 type Neighbourhood struct {
-	Name    string
-	Streets []string
+	Name    string   `yaml:"name"`
+	Streets []string `yaml:"streets"`
 }
 
 type file struct {
-	Kind          string         `yaml:"kind"`
-	Endpoint      string         `yaml:"endpoint"`
-	City          string         `yaml:"city"`
-	Districts     []districtFile `yaml:"districts"`
-	LookaheadDays int            `yaml:"lookaheadDays"`
-	Interval      string         `yaml:"interval"`
-	StateFile     string         `yaml:"stateFile"`
-}
-
-type districtFile struct {
-	Name           string              `yaml:"name"`
-	Neighbourhoods []neighbourhoodFile `yaml:"neighbourhoods"`
-}
-
-type neighbourhoodFile struct {
-	Name    string   `yaml:"name"`
-	Streets []string `yaml:"streets"`
+	Kind          string     `yaml:"kind"`
+	Endpoint      string     `yaml:"endpoint"`
+	City          string     `yaml:"city"`
+	Districts     []District `yaml:"districts"`
+	LookaheadDays int        `yaml:"lookaheadDays"`
+	Interval      string     `yaml:"interval"`
+	StateFile     string     `yaml:"stateFile"`
 }
 
 // Load reads a YAML watch file and rejects a config that cannot be queried.
@@ -179,7 +169,7 @@ func Load(path string) (Config, error) {
 	return cfg, nil
 }
 
-func districtsFrom(raw []districtFile) ([]District, error) {
+func districtsFrom(raw []District) ([]District, error) {
 	if len(raw) == 0 {
 		slog.Error("districts list is empty")
 		return nil, fmt.Errorf("at least one district is required")
@@ -210,7 +200,7 @@ func districtsFrom(raw []districtFile) ([]District, error) {
 	return kept, nil
 }
 
-func neighbourhoodsFrom(district string, raw []neighbourhoodFile) ([]Neighbourhood, error) {
+func neighbourhoodsFrom(district string, raw []Neighbourhood) ([]Neighbourhood, error) {
 	if len(raw) == 0 {
 		slog.Error("neighbourhoods list is empty", "district", district)
 		return nil, fmt.Errorf("district %s needs a neighbourhood", district)

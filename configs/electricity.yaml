@@ -1,0 +1,14 @@
+kind: electricity
+endpoint: https://www.sedas.com/Home/PostPlannedListAll
+
+city: KOCAELİ
+districts:
+  - name: DERİNCE
+    neighbourhoods:
+      - name: MERSINCIK
+        streets:
+          - Semih
+
+lookaheadDays: 14
+interval: 1h
+stateFile: state/electricity.json

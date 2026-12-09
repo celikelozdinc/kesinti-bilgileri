@@ -1,0 +1,45 @@
+@startuml watch-flow
+title One watch run
+
+participant "main" as Main
+participant "config" as Config
+participant "watch" as Watch
+participant "sedas" as Sedas
+participant "street" as Street
+participant "telegram" as Telegram
+participant "state" as State
+
+Main -> Config: load electricity.yaml
+Config --> Main: city, districts, neighbourhoods, streets, endpoint, interval
+
+loop every interval
+  Main -> Watch: Run
+  Watch -> State: load fingerprints
+
+  loop each district and neighbourhood
+    Watch -> Sedas: planned outages\n(endpoint, city, district, neighbourhood)
+    note right of Sedas
+      The street is not sent.
+      It is matched on the response.
+    end note
+    Sedas --> Watch: rows
+    Watch -> Street: match ZCSBM\nwith this neighbourhood's streets
+    Street --> Watch: matched streets
+  end
+
+  alt new outage, or time or street list changed
+    Watch -> Telegram: sendMessage
+    alt send succeeded
+      Watch -> State: save fingerprint
+    else send failed
+      note over Watch
+        Leave the record unmarked.
+        The next run tries again.
+      end note
+    end
+  else same fingerprint
+    Watch -> Watch: skip
+  end
+end
+
+@enduml

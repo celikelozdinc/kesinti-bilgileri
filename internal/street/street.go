@@ -32,19 +32,20 @@ func Key(name string) string {
 }
 
 // Same reports whether two street names are the same street.
-func Same(a, b string) bool {
-	left := Key(a)
-	right := Key(b)
-	if left == "" || right == "" {
-		slog.Info("street comparison has an empty key", "a", a, "b", b, "left", left, "right", right)
+// first is the name from config. second is the name from the response.
+func Same(first, second string) bool {
+	firstKey := Key(first)
+	secondKey := Key(second)
+	if firstKey == "" || secondKey == "" {
+		slog.Info("street comparison has an empty key", "firstFromConfig", first, "secondFromApiResponse", second, "firstKeyFromConfig", firstKey, "secondKeyFromApiResponse", secondKey)
 		return false
 	}
-	slog.Info("street comparison keys are present", "a", a, "b", b, "left", left, "right", right)
-	if left == right {
-		slog.Info("streets match", "a", a, "b", b, "key", left)
+	slog.Info("street comparison keys are present", "firstFromConfig", first, "secondFromApiResponse", second, "firstKeyFromConfig", firstKey, "secondKeyFromApiResponse", secondKey)
+	if firstKey == secondKey {
+		slog.Info("streets match", "firstFromConfig", first, "secondFromApiResponse", second, "firstKeyFromConfig", firstKey, "secondKeyFromApiResponse", secondKey)
 		return true
 	}
-	slog.Info("streets differ", "a", a, "b", b, "left", left, "right", right)
+	slog.Info("streets differ", "firstFromConfig", first, "secondFromApiResponse", second, "firstKeyFromConfig", firstKey, "secondKeyFromApiResponse", secondKey)
 	return false
 }
 

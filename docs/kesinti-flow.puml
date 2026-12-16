@@ -1,0 +1,40 @@
+@startuml kesinti-flow
+title cmd/kesinti one shot
+
+participant "kesinti" as Main
+participant "config" as Config
+participant "sedas" as Sedas
+participant "street" as Street
+
+Main -> Config: load electricity.yaml
+Config --> Main: city, districts, neighbourhoods,\nstreets, endpoint, lookaheadDays
+
+Main -> Main: today in Europe/Istanbul\nthrough lookaheadDays
+
+loop each district and neighbourhood
+  Main -> Sedas: planned outages\n(endpoint, city, district, neighbourhood)
+  note right of Sedas
+    The street is not sent.
+    It is matched on the response.
+  end note
+  Sedas --> Main: rows
+
+  loop each row
+    Main -> Street: match ZCSBM\nwith this neighbourhood's streets
+    alt street matched
+      Street --> Main: matched street
+      Main -> Main: log row kept
+    else no configured street
+      Street --> Main: no match
+      Main -> Main: log row dropped
+    end
+  end
+end
+
+note over Main
+  No Telegram.
+  No state file.
+  The process exits.
+end note
+
+@enduml

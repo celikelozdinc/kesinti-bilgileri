@@ -1,44 +1,57 @@
 @startuml watch-flow
-title One watch run
+title cmd/watch scheduled run
 
-participant "main" as Main
+participant "watch main" as Main
 participant "config" as Config
-participant "watch" as Watch
-participant "sedas" as Sedas
-participant "street" as Street
 participant "telegram" as Telegram
 participant "state" as State
+participant "watch" as Watch
+participant "poll" as Poll
+participant "sedas" as Sedas
+participant "street" as Street
 
 Main -> Config: load electricity.yaml
-Config --> Main: city, districts, neighbourhoods, streets, endpoint, interval
+Config --> Main: places, endpoint, interval,\nlookaheadDays, stateFile
+Main -> Telegram: load telegram.yaml
+Telegram --> Main: token and channel id
+Main -> State: open stateFile
+Main -> Telegram: startup acknowledgement
 
-loop every interval
-  Main -> Watch: Run
-  Watch -> State: load fingerprints
+loop until cancelled
+  Main -> Watch: Run(interval, poll)
+  Watch -> Poll: call
 
   loop each district and neighbourhood
-    Watch -> Sedas: planned outages\n(endpoint, city, district, neighbourhood)
+    Poll -> Sedas: planned outages\n(endpoint, city, district, neighbourhood)
     note right of Sedas
       The street is not sent.
       It is matched on the response.
     end note
-    Sedas --> Watch: rows
-    Watch -> Street: match ZCSBM\nwith this neighbourhood's streets
-    Street --> Watch: matched streets
+    Sedas --> Poll: rows
+    Poll -> Street: match ZCSBM\nwith this neighbourhood's streets
+    Street --> Poll: matched streets
   end
 
   alt new outage, or time or street list changed
-    Watch -> Telegram: sendMessage
+    Poll -> Telegram: sendMessage
     alt send succeeded
-      Watch -> State: save fingerprint
+      Poll -> State: save fingerprint
     else send failed
-      note over Watch
+      note over Poll
         Leave the record unmarked.
-        The next run tries again.
+        The next interval tries again.
       end note
     end
   else same fingerprint
-    Watch -> Watch: skip
+    Poll -> Poll: skip
+  end
+
+  alt task failed
+    Poll --> Watch: error
+    Watch -> Watch: log and wait interval
+  else task finished
+    Poll --> Watch: nil
+    Watch -> Watch: wait interval
   end
 end
 

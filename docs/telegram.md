@@ -7,7 +7,7 @@ Retain two values:
 - The bot token, in the form `123456789:AAH...`
 - The channel identifier, which begins with `-100`
 
-Store both as environment variables. Do not place them in this document, in a configuration file, or in a chat transcript.
+Store both in `configs/telegram.yaml` on the machine that runs the service. Do not commit that file. Do not place the token in this document or in a chat transcript.
 
 For this deployment the bot is `@SemihSokakKesintiBot` and the channel title is `Semih Sokak No 13 Kesinti`.
 
@@ -93,9 +93,13 @@ Do not store that URL. The token is embedded in it.
 
 ## 6. Store the credentials
 
-```text
-TELEGRAM_BOT_TOKEN=<token>
-TELEGRAM_CHAT_ID=-100xxxxxxxxxx
+Create `configs/telegram.yaml` beside the other config files:
+
+```yaml
+token: "<token>"
+chatID: "-100xxxxxxxxxx"
 ```
 
-If the token has appeared in a screenshot or in browser history, revoke it in BotFather before continuing. Close the old browser tab.
+`chatID` may be quoted or written as a number. It must start with `-100`. `.gitignore` excludes this file. A copy with a real token does not belong in the repository.
+
+If the token has appeared in a screenshot, in browser history, or in a chat transcript, revoke it in BotFather before continuing. Close the old browser tab.

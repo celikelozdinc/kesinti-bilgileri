@@ -48,6 +48,21 @@ func TestCaddeSuffix(t *testing.T) {
 	}
 }
 
+func TestMatchFindsOneConfiguredStreet(t *testing.T) {
+	logs := captureLogs(t)
+	part, ok := Match("ÇINARLI SK., SEMİH SK.", []string{"Semih"})
+	if !ok || part != "SEMİH SK." {
+		t.Fatalf("match %q %v", part, ok)
+	}
+	part, ok = Match("ÇINARLI SK.", []string{"Semih"})
+	if ok || part != "" {
+		t.Fatalf("unexpected match %q %v", part, ok)
+	}
+	if !strings.Contains(logs.String(), "configured street matched") || !strings.Contains(logs.String(), "row has no configured street") {
+		t.Fatalf("log %s", logs.String())
+	}
+}
+
 func TestEmptyName(t *testing.T) {
 	logs := captureLogs(t)
 	if Same("  ", "Semih") {

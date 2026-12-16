@@ -49,6 +49,27 @@ func Same(first, second string) bool {
 	return false
 }
 
+// Match returns the first part of a comma-separated cell that is one of wanted.
+func Match(cell string, wanted []string) (string, bool) {
+	for _, part := range strings.Split(cell, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			slog.Info("street part is blank")
+			continue
+		}
+		slog.Info("street part is present", "part", part)
+		for _, name := range wanted {
+			if Same(name, part) {
+				slog.Info("configured street matched", "wanted", name, "part", part)
+				return part, true
+			}
+			slog.Info("configured street missed", "wanted", name, "part", part)
+		}
+	}
+	slog.Info("row has no configured street")
+	return "", false
+}
+
 func fold(name string) string {
 	var b strings.Builder
 	for _, r := range strings.TrimSpace(name) {

@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/celikelozdinc/kesinti-bilgileri/internal/config"
@@ -56,7 +55,7 @@ func main() {
 			slog.Info("fetch succeeded", "district", district.Name, "neighbourhood", neighbourhood.Name, "rows", len(rows))
 			kept := 0
 			for _, row := range rows {
-				part, ok := matchedStreet(row.Streets, neighbourhood.Streets)
+				part, ok := street.Match(row.Streets, neighbourhood.Streets)
 				if !ok {
 					slog.Info("row dropped", "code", row.Code, "district", district.Name, "neighbourhood", neighbourhood.Name, "reason", "street")
 					continue
@@ -67,24 +66,4 @@ func main() {
 			slog.Info("rows kept", "district", district.Name, "neighbourhood", neighbourhood.Name, "kept", kept, "fetched", len(rows))
 		}
 	}
-}
-
-func matchedStreet(cell string, wanted []string) (string, bool) {
-	for _, part := range strings.Split(cell, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			slog.Info("street part is blank")
-			continue
-		}
-		slog.Info("street part is present", "part", part)
-		for _, name := range wanted {
-			if street.Same(name, part) {
-				slog.Info("configured street matched", "wanted", name, "part", part)
-				return part, true
-			}
-			slog.Info("configured street missed", "wanted", name, "part", part)
-		}
-	}
-	slog.Info("row has no configured street")
-	return "", false
 }

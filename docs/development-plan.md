@@ -4,12 +4,13 @@ One Go module. The service polls outages and posts a new or rescheduled match to
 
 Watch files live in `configs/`. `configs/electricity.yaml` is the file today. `configs/water.yaml` will be a second file in that same directory. Email stays out of this plan.
 
-`config`, `street`, and `sedas` are done. Four packages remain: `state`, `telegram`, `isu`, and `watch`. `watch` is last because it calls the other three.
+`config`, `street`, `sedas`, `state`, `telegram`, and `watch` are done. `isu` remains.
 
 The repository layout:
 
 ```text
 cmd/kesinti/main.go
+cmd/watch/main.go
 internal/config
 internal/street
 internal/sedas
@@ -19,13 +20,18 @@ internal/telegram
 internal/watch
 configs/electricity.yaml
 configs/water.yaml
+configs/telegram.yaml
 ```
 
-`main` loads each config file and calls `watch.Run` on that file's interval. For electricity, `watch` asks `sedas` once per district and neighbourhood. For water, `watch` asks `isu` once per hour and keeps a row when the configured neighbourhood appears in it. A new outage, or one whose time or place list has changed, goes to `telegram`. After a successful send, `state` stores the fingerprint. A failed send leaves the record unmarked, and the next run tries again.
+`configs/telegram.yaml` is present on the machine that runs the service and is listed in `.gitignore`.
 
-The call flow is drawn in [watch-flow.puml](watch-flow.puml).
+`cmd/kesinti` is documented in [kesinti.md](kesinti.md). `cmd/watch` is documented in [watch.md](watch.md).
 
-`sedas` does not import `street`. `street` does not know HTTP. `isu` does not import `sedas`. `watch` depends on a small notifier interface. `telegram` is the implementation that satisfies it today.
+`cmd/watch` passes the electricity task to `watch.Run`. Water's task asks `isu` once `isu` exists. A new outage, or one whose time or place list has changed, goes to `telegram`. After a successful send, `state` stores the fingerprint. A failed send leaves the record unmarked, and the next run tries again. `watch` does not import those packages. The caller closes over them.
+
+The one-shot flow is drawn in [kesinti-flow.puml](kesinti-flow.puml). The scheduled flow is drawn in [watch-flow.puml](watch-flow.puml).
+
+`sedas` does not import `street`. `street` does not know HTTP. `isu` does not import `sedas`. `watch` does not know which source it is repeating.
 
 ## Request and response
 
@@ -90,7 +96,7 @@ interval: 1h
 stateFile: state/water.json
 ```
 
-`TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` stay in the environment. Channel setup is described in [telegram.md](telegram.md).
+The bot token and the channel id stay in `configs/telegram.yaml`. That file is not committed. Channel setup is described in [telegram.md](telegram.md).
 
 ## ISU
 
@@ -120,11 +126,13 @@ Persist a key and a fingerprint. Electricity uses `ZPKNO` and a fingerprint of t
 
 ### 5. telegram
 
-Read the bot token and the channel identifier from the environment. Post one message with `sendMessage`. Place names from the site stay in their original spelling.
+Read the bot token and the channel identifier from `configs/telegram.yaml`. Post one message with `sendMessage`. `Started` sends one acknowledgement when the process starts. Each outage message is a separate `Send`. The hourly loop lives in `watch`. Place names from the site stay in their original spelling. The token is not written to the log.
 
-### 6. watch and main
+### 6. watch
 
-`watch.Run` reads one config file. `kind: electricity` fetches every neighbourhood through `sedas` and matches only that neighbourhood's streets. `kind: water` fetches the ISU page through `isu` once per run and matches the neighbourhood. It compares fingerprints and sends. It writes state only after a successful send. `cmd/kesinti/main.go` loads the config files, builds the clients, and repeats each run on that file's interval. Business rules do not live in `main`.
+`watch.Run` takes a context, an interval, and a task function. It calls the task immediately, waits the interval, and calls it again until the context is cancelled. A task error is logged and the next interval still runs. `lookaheadDays` stays in the caller's closure: electricity uses it for the SEDAŞ date window, and water has no date window.
+
+`cmd/watch` is that caller for electricity. Its startup, poll, and state rules are in [watch.md](watch.md). `cmd/kesinti` stays the one-shot viewer and is described in [kesinti.md](kesinti.md).
 
 ### 7. isu
 

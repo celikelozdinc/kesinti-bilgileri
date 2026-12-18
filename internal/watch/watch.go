@@ -42,6 +42,7 @@ func Run(ctx context.Context, interval time.Duration, task func(context.Context)
 		}
 
 		slog.Info("watch waiting", "interval", interval)
+		slog.Info("==============================================")
 		timer := time.NewTimer(interval)
 		select {
 		case <-ctx.Done():

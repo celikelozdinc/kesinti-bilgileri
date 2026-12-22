@@ -17,7 +17,12 @@ import (
 	"github.com/celikelozdinc/kesinti-bilgileri/internal/watch"
 )
 
+// commit is set by the build: -ldflags "-X main.commit=<sha>".
+var commit = "unknown"
+
 func main() {
+	slog.Info("BuildInfo", "commit", commit)
+
 	configPath := flag.String("config", "configs/electricity.yaml", "watch file")
 	telegramPath := flag.String("telegram", "configs/telegram.yaml", "telegram file")
 	flag.Parse()

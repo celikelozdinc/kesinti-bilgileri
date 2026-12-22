@@ -1,0 +1,21 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: GOOS=linux GOARCH=amd64 go build -ldflags "-X main.commit=${{ github.sha }}" -o watch ./cmd/watch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: watch
+          path: watch
